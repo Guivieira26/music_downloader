@@ -17,16 +17,20 @@ em um processo automatizado, com poucos cliques e muito menos tempo perdido.
 
 ## Principais Recursos
 
-- Download de playlists do Spotify para MP3 (via busca inteligente no YouTube)
+- Download de playlists do Spotify para MP3 (via busca inteligente no YouTube / YouTube Music)
+- **Playlists com mais de 100 músicas** (login no Spotify ou colando os links das faixas)
+- **Validação de cada música** com score (título + artista + duração) e penalidade para live, cover, karaokê, slowed, nightcore, remix não pedido etc.
+- Músicas duvidosas são baixadas **com aviso**; as sem resultado confiável são rejeitadas
+- **IA local opcional (Ollama)** para desempatar os casos duvidosos
+- **Biblioteca** com capa, nome, artista e status de cada música, por playlist
 - Download de playlists e links avulsos do YouTube
-- Opção de priorizar versões Extended para sets de DJ
+- Opção de priorizar versões Extended / Radio Edit para sets de DJ
 - Limitador de duração por faixa (10, 13, 15, 20 min ou sem limite)
 - Downloads paralelos para acelerar o processamento
-- Organização automática por nome da playlist
-- Detecção de faixas já existentes para evitar download duplicado
-- Embedding de capa e metadados no MP3 (quando disponível)
-- Relatório de músicas não baixadas com motivo
-- Verificação de espaço em disco para reduzir falhas no meio da execução
+- Organização automática por nome da playlist, arquivos nomeados como `Artista - Música.mp3`
+- Tags ID3 (título/artista/álbum) e capa do álbum do Spotify embutidas no MP3
+- Relatório de músicas não baixadas e baixadas com aviso
+- Verificação de espaço em disco e botão de cancelar
 
 ## Para Quem Este Projeto Foi Feito
 
@@ -59,7 +63,7 @@ winget install FFmpeg
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install requests beautifulsoup4 customtkinter yt-dlp
+pip install -r requirements.txt
 ```
 
 ## Como Executar
@@ -80,6 +84,55 @@ python app_download.py
 5. Defina o limite de duração por faixa.
 6. Ajuste a quantidade de downloads paralelos.
 7. Clique em Iniciar Downloads.
+8. Confira o resultado na aba **Biblioteca** (filtro "⚠️ Avisos" mostra o que precisa de conferência).
+
+## Playlists com mais de 100 músicas
+
+A leitura pública do Spotify (sem login) só retorna as 100 primeiras faixas. Duas saídas:
+
+**Opção A — colar os links (sem conta de desenvolvedor):**
+
+1. No app do Spotify, abra a playlist, clique em uma música, `Ctrl+A` e `Ctrl+C`.
+2. No downloader, escreva uma linha com o nome da pasta e cole os links embaixo:
+
+```
+# Meu Set House
+https://open.spotify.com/track/...
+https://open.spotify.com/track/...
+```
+
+**Opção B — login no Spotify (API oficial):**
+
+1. Crie um app em https://developer.spotify.com/dashboard (Web API).
+2. Em *Redirect URIs* adicione `http://127.0.0.1:8888/callback`.
+3. Na aba **Configurações**, cole o Client ID e clique em *Entrar no Spotify*.
+
+> Pelas regras atuais do Spotify, o modo desenvolvedor exige conta Premium e a API só lista as faixas de playlists suas ou colaborativas. Para playlists de terceiros use a opção A.
+
+## Validação das músicas
+
+Para cada faixa do Spotify o app junta candidatos do YouTube Music (resultados do tipo "música") e do YouTube e calcula um score de 0 a 100:
+
+| Critério | Peso |
+|---|---|
+| Similaridade do título | 40 |
+| Artista no título/canal | 30 |
+| Diferença de duração vs. Spotify | 30 |
+| Bônus: canal "- Topic", YouTube Music, VEVO | + |
+| Penalidades: live, cover, karaokê, slowed, nightcore, 1 hora, remix/versão diferente... | − |
+
+- score ≥ limiar OK (padrão 72) → baixada como ✅ OK
+- entre o mínimo (padrão 50) e o OK → baixada com ⚠️ aviso
+- abaixo do mínimo → não baixada (vai para o relatório com o melhor candidato encontrado)
+
+Os limiares podem ser ajustados na aba Configurações. Na Biblioteca dá para ouvir, abrir o vídeo de origem, marcar como conferida ou excluir (a música excluída é baixada de novo na próxima execução).
+
+### IA local (opcional)
+
+1. Instale o [Ollama](https://ollama.com) e rode `ollama pull qwen2.5:3b` (ou outro modelo).
+2. Na aba Configurações ative a IA, clique em *Testar conexão* e escolha o modelo.
+
+A IA só é consultada quando o score fica abaixo do limiar OK: ela recebe a faixa do Spotify e os 5 melhores vídeos e diz qual é a mesma gravação (ou nenhum).
 
 ## Diferenciais de Performance
 
@@ -92,7 +145,9 @@ python app_download.py
 
 - Cada playlist vai para uma pasta com o nome da própria playlist
 - Faixas avulsas vão para a pasta Musicas_Avulsas
-- Falhas ficam registradas no arquivo musicas_nao_baixadas.txt
+- Cada pasta tem um `.biblioteca.json` (dados de validação) e `.capas/` (miniaturas da biblioteca)
+- Falhas e avisos ficam registrados no arquivo musicas_nao_baixadas.txt
+- Configurações e login ficam em `%USERPROFILE%\.music_downloader\config.json`
 
 ## Troubleshooting
 
