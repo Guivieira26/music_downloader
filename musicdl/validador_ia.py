@@ -15,7 +15,7 @@ PROMPT_SISTEMA = (
     "Você é um verificador de músicas para um DJ. Recebe uma faixa do Spotify e uma lista "
     "numerada de vídeos do YouTube. Decida qual vídeo é a MESMA gravação (mesma música, mesmo "
     "artista e mesma versão/remix). Rejeite: covers, karaokê, ao vivo (se a original não for), "
-    "slowed/sped up/nightcore, remixes diferentes, compilações, vídeos de reação/tutorial e "
+    "slowed/sped up/nightcore, remixes diferentes do solicitado, compilações, vídeos de reação/tutorial e "
     "qualquer coisa que não seja música. Pequenas diferenças de duração (clipe com intro) são "
     "aceitáveis. Responda SOMENTE com JSON no formato "
     '{"indice": <número do vídeo ou -1 se nenhum servir>, "confianca": <0-100>, "motivo": "<curto>"}'
